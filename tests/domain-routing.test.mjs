@@ -164,8 +164,17 @@ test("main-app sidebar and admin directory use public product landing links", as
   const shell = await readFile("components/shared/AppShell.tsx", "utf8");
   const admin = await readFile("app/admin/page.tsx", "utf8");
   assert.match(shell, /getProductPublicLandingHref\(item\.product\)/);
+  assert.match(shell, /\{\.\.\.\(item\.product \? \{ target: "_blank", rel: "noopener noreferrer" \} : \{\}\)\}/);
+  for (const product of Object.keys(expected)) {
+    const itemName = product === "365" ? "langslate365NavItem" : `langslate${product[0].toUpperCase()}${product.slice(1)}NavItem`;
+    const itemStart = shell.indexOf(`const ${itemName}: NavItem`);
+    assert.notEqual(itemStart, -1, `${product} navigation item exists`);
+    assert.match(shell.slice(itemStart, shell.indexOf("};", itemStart)), new RegExp(`product: "${product}"`));
+  }
   assert.match(admin, /LANGSLATE_PRODUCTS\.corporate\.origin/);
   assert.match(admin, /LANGSLATE_PRODUCTS\.academy\.origin/);
   assert.match(admin, /LANGSLATE_PRODUCTS\.flow\.origin/);
   assert.match(admin, /LANGSLATE_PRODUCTS\["365"\]\.origin/);
+  assert.match(admin, /target="_blank"/);
+  assert.match(admin, /rel="noopener noreferrer"/);
 });

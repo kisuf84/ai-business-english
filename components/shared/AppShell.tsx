@@ -394,6 +394,7 @@ function NavLink({
   return (
     <Link
       href={href}
+      {...(item.product ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       onClick={onNavigate}
       className={`app-nav-item group ${
         isActive

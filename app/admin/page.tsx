@@ -54,7 +54,13 @@ export default async function AdminOverviewPage() {
             { name: "Flow", href: `${LANGSLATE_PRODUCTS.flow.origin}/`, description: "Guided practice experience" },
             { name: "365", href: `${LANGSLATE_PRODUCTS["365"].origin}/`, description: "Daily learning experience" },
           ].map((app) => (
-            <Link key={app.name} href={app.href} className="admin-app-card">
+            <Link
+              key={app.name}
+              href={app.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="admin-app-card"
+            >
               <strong>Langslate {app.name}</strong>
               <span>{app.description}</span>
               <span className="admin-app-open">Open platform →</span>

@@ -41,7 +41,7 @@ export default function CorporateSept14Landing() {
     <iframe
       title="Langslate Corporate landing"
       srcDoc={srcDoc}
-      className="h-[calc(100dvh-var(--topbar-h)-36px)] min-h-[720px] w-full rounded-[var(--radius-lg)] border border-[var(--border)] bg-white"
+      className="block h-[calc(100dvh-var(--topbar-h)-36px)] min-h-[720px] w-full border-0 bg-white"
     />
   );
 }

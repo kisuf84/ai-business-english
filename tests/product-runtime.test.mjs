@@ -32,10 +32,14 @@ async function loadManifest(product) {
   return context.__LESSONS__;
 }
 
-function createUrlMap(keyMap) {
+function createUrlMap(keyMap, catalogByKey = new Map()) {
   return Object.fromEntries(Object.entries(keyMap).map(([identity, key]) => [
     identity,
-    { contentKey: key, url: `https://r2.example.test/v1/${key}` },
+    {
+      contentKey: key,
+      url: `https://r2.example.test/v1/${key}`,
+      ...(catalogByKey.has(key) ? { title: catalogByKey.get(key).title } : {}),
+    },
   ]));
 }
 
@@ -49,14 +53,24 @@ test("original Corporate workspace runtime and required assets are integrated pr
   assert.ok((await readFile(path.join(ROOT, "corporate", "images", "logo.png"))).byteLength > 0);
 });
 
-test("original Academy workspace runtime uses the case-correct logo and keeps 552 source entries", async () => {
+test("Corporate landing wrapper does not add a border or rounded frame around the client source", async () => {
+  const wrapper = await readFile("components/corporate/CorporateSept14Landing.tsx", "utf8");
+  assert.match(wrapper, /className="[^"]*\bblock\b[^"]*\bborder-0\b[^"]*"/);
+  assert.doesNotMatch(wrapper, /rounded-\[var\(--radius-lg\)\]/);
+  assert.doesNotMatch(wrapper, /border-\[var\(--border\)\]/);
+});
+
+test("Academy keeps all 553 canonical lessons while preserving the 552-row client workspace manifest", async () => {
   const index = await readFile(path.join(ROOT, "academy", "index.html"), "utf8");
   const app = await readFile(path.join(ROOT, "academy", "js", "app.js"), "utf8");
   const lessons = await loadManifest("academy");
+  const catalogLessons = academyCatalog.levels.flatMap((level) => level.lessons);
   assert.match(index, /images\/Logo\.png/);
   assert.ok(index.indexOf("r2-lesson-adapter.js") < index.indexOf("js/app.js"));
   for (const label of ["All Courses", "CEFR Levels", "Progress", "Achievements"]) assert.ok(index.includes(label) || app.includes(label));
   assert.equal(lessons.length, 552);
+  assert.equal(catalogLessons.length, 553);
+  assert.ok(catalogLessons.some((lesson) => lesson.contentKey === "academy/c1/c1-brazil.html"));
   assert.ok((await readFile(path.join(ROOT, "academy", "images", "Logo.png"))).byteLength > 0);
 });
 
@@ -84,13 +98,24 @@ test("all 4,054 original Corporate manifest rows map to existing R2 catalog obje
   assert.ok(storage.has("lc_state_v2"), "the prior React progress record is retained");
 });
 
-test("all 552 original Academy rows map to R2, including the five renamed A1 files", async () => {
+test("all 552 original Academy rows map to the 553-entry catalog by stable content identity", async () => {
   const lessons = await loadManifest("academy");
   const keyMap = createAcademyLessonKeyMap(academyCatalog);
+  const catalogLessons = academyCatalog.levels.flatMap((level) => level.lessons);
+  const catalogByKey = new Map(catalogLessons.map((lesson) => [lesson.contentKey, lesson]));
   assert.equal(lessons.length, 552);
+  assert.equal(catalogLessons.length, 553);
   const keys = lessons.map((lesson) => getAcademyLessonContentKey(lesson, keyMap));
   assert.equal(keys.filter(Boolean).length, 552);
   assert.equal(new Set(keys).size, 552);
+  assert.ok(keys.every((key) => catalogByKey.has(key)));
+  assert.deepEqual(catalogLessons.filter((lesson) => !new Set(keys).has(lesson.contentKey)).map((lesson) => lesson.contentKey), [
+    "academy/c1/c1-brazil.html",
+  ]);
+
+  const titleDiscrepancies = lessons.filter((lesson, index) => lesson.title !== catalogByKey.get(keys[index]).title);
+  assert.equal(titleDiscrepancies.length, 295);
+  assert.equal(titleDiscrepancies.filter((lesson) => /^Lesson\s*\d+/i.test(lesson.title)).length, 85);
 
   const renamed = lessons.filter((lesson) => /^lesson\d+_/i.test(path.basename(lesson.filename)));
   assert.equal(renamed.length, 5);
@@ -104,8 +129,20 @@ test("all 552 original Academy rows map to R2, including the five renamed A1 fil
       setItem(key, value) { storage.set(key, value); },
     },
   };
-  vm.runInNewContext(createLessonR2AdapterScript("academy", createUrlMap(keyMap)), context, { timeout: 5000 });
+  vm.runInNewContext(createLessonR2AdapterScript("academy", createUrlMap(keyMap, catalogByKey)), context, { timeout: 5000 });
   assert.ok(lessons.every((lesson) => lesson.url.startsWith("https://r2.example.test/v1/academy/")));
+  assert.ok(lessons.every((lesson, index) => lesson.title === catalogByKey.get(keys[index]).title));
+  assert.deepEqual(
+    Array.from(lessons)
+      .filter((lesson) => /FinTechCompanies|SalesStrategies|WorkplaceConflict|FinancialLiteracy/.test(lesson.filename))
+      .map((lesson) => lesson.title),
+    [
+      "The Rise of FinTech Companies",
+      "Sales Strategies in Competitive Markets",
+      "Workplace Conflict Resolution",
+      "Financial Literacy for Professionals",
+    ]
+  );
   const migratedAcademyState = JSON.parse(storage.get("la_state_v4"));
   assert.equal(migratedAcademyState.xp, 13);
   assert.equal(migratedAcademyState.completed[String(lessons[0].id)], 101);
@@ -193,11 +230,47 @@ test("new 365 landing wires real auth and disables simulated demo and checkout a
   assert.match(route, /injectProduct365LandingActions\(sourceHtml\)/);
 });
 
-test("365 course logout remains inside its original footer", () => {
-  const dailyHtml = injectProductSignOutControl('<html><body><div class="sb-footer">365</div></body></html>', "365");
-  assert.match(dailyHtml, /document\.querySelector\("\.sb-footer"\)/);
+test("confirmed 365 course source and lesson interactions are integrated without replacing its design", async () => {
+  const course = await readFile("content-library/langslate-365/course.html", "utf8");
+  assert.match(course, /5-Minute Business English Mastery — 365 Days/);
+  assert.match(course, /const LESSONS_DATA = \[/);
+  assert.match(course, /function jumpToDay\(/);
+  assert.match(course, /function completeDay\(/);
+  assert.match(course, /function answerQ\(/);
+  assert.match(course, /function toggleTimer\(/);
+  assert.match(course, /function startRecording\(/);
+  assert.match(course, /localStorage\.setItem\('completedDays'/);
+  assert.doesNotMatch(course, /(?:src|href)=["']Langslate_365_Landing\.html["']/);
+
+  const integrated = injectProductSignOutControl(course, "365");
+  assert.match(integrated, /class="sb-logout" onclick="handleLogout\(\)"/);
+  assert.match(integrated, /window\.handleLogout=function\(\)\{window\.parent\.postMessage\(\{type:'langslate:sign-out'\}/);
+  assert.match(integrated, /langslate:sign-out/);
+
+  const route = await readFile("app/content/[library]/[slug]/route.ts", "utf8");
+  assert.match(route, /getProtectedProductContentDocument\(library, slug\)/);
+  assert.match(route, /supabase\.auth\.getUser\(\)/);
+  assert.match(route, /injectProductSignOutControl\(sourceHtml, protectedProduct\)/);
+});
+
+test("365 course logout routes through the authenticated host", () => {
+  const dailyHtml = injectProductSignOutControl('<html><body><button class="sb-logout" onclick="handleLogout()">Log Out</button><script>function handleLogout(){window.location.href="Langslate_365_Landing.html"}</script></body></html>', "365");
+  assert.match(dailyHtml, /window\.handleLogout=function\(\)/);
   assert.match(dailyHtml, /langslate:sign-out/);
-  assert.match(dailyHtml, /margin-top:12px/);
+  assert.match(dailyHtml, /window\.location\.href="Langslate_365_Landing\.html"/);
+
+  const injectedScript = Array.from(dailyHtml.matchAll(/<script>([^]*?)<\/script>/g)).at(-1)?.[1];
+  assert.ok(injectedScript);
+  const signOutMessages = [];
+  const context = {
+    window: {
+      location: { origin: "https://langslate365.com" },
+      parent: { postMessage: (...args) => signOutMessages.push(args) },
+    },
+  };
+  vm.runInNewContext(injectedScript, context, { timeout: 1000 });
+  context.window.handleLogout();
+  assert.deepEqual(JSON.parse(JSON.stringify(signOutMessages)), [[{ type: "langslate:sign-out" }, "https://langslate365.com"]]);
 });
 
 test("Corporate and Academy logout actions use their original sidebar and the parent validates the iframe", async () => {
@@ -209,6 +282,11 @@ test("Corporate and Academy logout actions use their original sidebar and the pa
   const frame = await readFile("components/shared/ProductExperienceFrame.tsx", "utf8");
   assert.match(frame, /event\.origin !== window\.location\.origin/);
   assert.match(frame, /event\.source !== iframeRef\.current\?\.contentWindow/);
+  assert.match(frame, /Opening \$\{title\}/);
+  assert.match(frame, /AUTH_REQUIRED_RESPONSE/);
+  assert.match(frame, /onLoad=\{handleLoad\}/);
+  assert.match(frame, /onError=\{\(\) => setStatus\("error"\)\}/);
+  assert.match(frame, /25000/);
   const shellCss = await readFile("app/globals.css", "utf8");
   assert.doesNotMatch(shellCss, /\.product-signout-control/);
 });

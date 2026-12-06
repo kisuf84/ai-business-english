@@ -38,11 +38,19 @@ function createUrlMap(product: "corporate" | "academy", baseUrl: string) {
   const keyMap = product === "corporate"
     ? createCorporateLessonKeyMap(corporateCatalog)
     : createAcademyLessonKeyMap(academyCatalog);
-  const urlMap: Record<string, { contentKey: string; url: string }> = Object.create(null);
+  const academyTitlesByKey = product === "academy"
+    ? new Map(
+        academyCatalog.levels.flatMap((level) =>
+          level.lessons.map((lesson) => [lesson.contentKey, lesson.title] as const)
+        )
+      )
+    : null;
+  const urlMap: Record<string, { contentKey: string; url: string; title?: string }> = Object.create(null);
   for (const [identity, contentKey] of Object.entries(keyMap)) {
     const contentUrl = buildLangslateContentUrl(contentKey, baseUrl);
     if (!contentUrl) throw new Error(`Invalid ${product} R2 content key in runtime catalog: ${identity}`);
-    urlMap[identity] = { contentKey, url: contentUrl };
+    const title = academyTitlesByKey?.get(contentKey);
+    urlMap[identity] = { contentKey, url: contentUrl, ...(title ? { title } : {}) };
   }
   return urlMap;
 }
