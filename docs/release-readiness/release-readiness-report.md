@@ -310,7 +310,7 @@ This section supersedes the pre-release branch, worktree, and deployment stateme
 
 ## 15. Corporate public landing viewport hotfix (2026-12-05)
 
-**Status: implemented locally; review required; not committed or deployed.**
+**Status: implemented, committed, pushed and deployed; manual visual review pending.**
 
 - Root cause: the public Corporate root uses `CorporateSept14Landing` inside the standalone `.product-domain-experience` shell, which has no application top bar or 36px content inset. The shared iframe sizing subtracted `var(--topbar-h)` and 36px, then imposed `min-h-[720px]`. At the reported viewport height this left the standalone iframe shorter than the viewport and exposed the shell's white background below it. The inner source HTML already resets body margin to zero; no source HTML, global CSS, content or scroll behavior needed changes.
 - Correction: public Corporate rendering opts into `h-dvh w-full`; the default authenticated-shell sizing remains unchanged. The route and source URL are preserved.
@@ -319,4 +319,6 @@ This section supersedes the pre-release branch, worktree, and deployment stateme
 - Targeted automated tests: `node --test tests/product-runtime.test.mjs tests/domain-routing.test.mjs` — **28/28 passed**. `npx tsc --noEmit` — **passed**. `git diff --check` — **passed**.
 - Before screenshot: [production Corporate desktop before the viewport hotfix](screenshots/corporate-border-before-production-desktop.png) shows the white strip. Note: the similarly named stored `corporate-border-after-desktop.png` is from the earlier border correction and still shows a bottom white region; it is **not** evidence for this hotfix.
 - After screenshot status: the local desktop, tablet and mobile renders were inspected in the browser session, but fresh screenshots could not be saved during this pass: browser-control access became unavailable and Puppeteer could not launch its installed Chrome binary. Do not treat the older stored after image as current proof. Re-capture local desktop/tablet/mobile screenshots before final visual sign-off.
-- No changes were made to Academy, Flow, 365, authenticated layout, source HTML, authentication, infrastructure or production. No deployment has occurred. Existing unrelated worktree changes (December audit, proposed admin persistence documents and `tsconfig.tsbuildinfo`) remain untouched.
+- No changes were made to Academy, Flow, 365, authenticated layout, source HTML, authentication, or infrastructure configuration. Existing unrelated worktree changes (December audit, proposed admin persistence documents and `tsconfig.tsbuildinfo`) remain untouched.
+- Production deployment: commit `fe7d369d54ff8507efc8b41df81d7d1ff0474b85`; Vercel deployment `dpl_2yuqCeNkyUvZGG9vhG7DyEVD45k3`, **READY**, at `https://ai-business-english-g4k0o24az-soufis-projects-6b582ebf.vercel.app/`. Its aliases include the four custom domains and `ai-business-english.vercel.app`.
+- Post-deployment root smoke checks: main host and `langslatecorporate.com`, `langslateacademy.com`, `langslateflow.com`, and `langslate365.com` all returned HTTP 200. The prior rollback deployment associated with `c678ce5` remains **READY** (`dpl_Gfny5D3nXceK1DeLEop4ji4T8An7`). The client will perform final visual verification in Chrome.
