@@ -296,3 +296,14 @@ Stored browser QA reports no page errors or failed requests. Its console errors 
 - The worktree remains uncommitted. It includes Release A changes, the separately requested December audit documents under `docs/december-audit/`, proposed admin persistence docs, and a pre-existing generated `tsconfig.tsbuildinfo` modification. Preserve all; stage only approved Release A files later.
 - Recommended rollback: redeploy/promote the prior known-good Vercel deployment corresponding to `c678ce5`; no database or infrastructure rollback is part of these corrections.
 - No commit, push, merge, or deployment has occurred.
+
+## 14. Production release record (2026-12-05)
+
+This section supersedes the pre-release branch, worktree, and deployment statements immediately above.
+
+- Release commit: `eff1f93d1c251554c627b9dd346b7f25f7b5fb50` (`fix: complete original Langslate release corrections`), pushed to `main` after confirming remote `main` was still at `c678ce5`.
+- Vercel deployment: `dpl_H4PGUV7KZh8nT4f5GJVuvY8tBTMy`, **READY**, production target; URL: `https://ai-business-english-mrnzonvag-soufis-projects-6b582ebf.vercel.app/`. The prior deployment for `c678ce5` remains **READY** at `https://ai-business-english-oqde0p87d-soufis-projects-6b582ebf.vercel.app/`.
+- Read-only HTTP smoke checks returned 200 for `https://ai-business-english.vercel.app/` and the roots of `langslatecorporate.com`, `langslateacademy.com`, `langslateflow.com`, and `langslate365.com`. The four application route URLs responded, but HTTP checks alone do not verify authenticated access or rendered course/application behavior.
+- Production browser-click verification of the four new-tab launch controls remains pending because browser access was unavailable in this release session. The previously recorded local browser clicks passed for all four controls; these are not production verification.
+- No database, environment variable, OAuth, DNS, billing, storage permission, or infrastructure changes were made. The existing favicon 404 remains non-blocking.
+- Rollback: redeploy/promote the retained known-good Vercel deployment associated with `c678ce5` (deployment `dpl_Gfny5D3nXceK1DeLEop4ji4T8An7`), then smoke-check the five public roots and protected routes. No schema or infrastructure rollback is required.
