@@ -55,7 +55,11 @@ test("original Corporate workspace runtime and required assets are integrated pr
 
 test("Corporate landing wrapper does not add a border or rounded frame around the client source", async () => {
   const wrapper = await readFile("components/corporate/CorporateSept14Landing.tsx", "utf8");
-  assert.match(wrapper, /className="[^"]*\bblock\b[^"]*\bborder-0\b[^"]*"/);
+  const publicLanding = await readFile("app/(domain-public)/product-home/[product]/page.tsx", "utf8");
+  assert.match(wrapper, /viewportFill\s*=\s*false/);
+  assert.match(wrapper, /"block h-dvh w-full border-0 bg-white"/);
+  assert.match(wrapper, /"block h-\[calc\(100dvh-var\(--topbar-h\)-36px\)\] min-h-\[720px\] w-full border-0 bg-white"/);
+  assert.match(publicLanding, /<CorporateSept14Landing viewportFill\s*\/>/);
   assert.doesNotMatch(wrapper, /rounded-\[var\(--radius-lg\)\]/);
   assert.doesNotMatch(wrapper, /border-\[var\(--border\)\]/);
 });

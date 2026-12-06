@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 const SOURCE_URL = "/corporate-sept14-landing.html";
 const AUTH_URL = "/auth?next=%2Fapps%2Fcorporate%2Fplatform";
 
-export default function CorporateSept14Landing() {
+export default function CorporateSept14Landing({ viewportFill = false }: { viewportFill?: boolean }) {
   const [srcDoc, setSrcDoc] = useState("");
 
   useEffect(() => {
@@ -41,7 +41,9 @@ export default function CorporateSept14Landing() {
     <iframe
       title="Langslate Corporate landing"
       srcDoc={srcDoc}
-      className="block h-[calc(100dvh-var(--topbar-h)-36px)] min-h-[720px] w-full border-0 bg-white"
+      className={viewportFill
+        ? "block h-dvh w-full border-0 bg-white"
+        : "block h-[calc(100dvh-var(--topbar-h)-36px)] min-h-[720px] w-full border-0 bg-white"}
     />
   );
 }

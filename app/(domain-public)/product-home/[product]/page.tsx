@@ -20,7 +20,7 @@ export default async function ProductLandingPage({ params }: ProductLandingProps
   const { product } = await params;
   if (!Object.hasOwn(LANGSLATE_PRODUCTS, product)) notFound();
 
-  if (product === "corporate") return <CorporateSept14Landing />;
+  if (product === "corporate") return <CorporateSept14Landing viewportFill />;
 
   const landingProps: Record<Exclude<LangslateProduct, "corporate">, { src: string; title: string }> = {
     academy: { src: "/academy-landing-runtime.html", title: "Langslate Academy landing" },
